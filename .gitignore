@@ -1,0 +1,44 @@
+# Build outputs
+Debug/
+Release/
+x64/
+*/Debug/
+*/Release/
+
+# VS files
+.vs/
+*.suo
+*.user
+*.sln.docstates
+
+# Build artifacts
+*.obj
+*.pdb
+*.pch
+*.ilk
+*.exp
+*.lib
+*.bsc
+*.tlog
+*.log
+*.res
+*.aps
+*.ncb
+*.opensdf
+*.sdf
+*.tmp
+*.temp
+*~
+*.bak
+
+# Binaries
+*.exe
+*.dll
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Package dirs
+packages/
