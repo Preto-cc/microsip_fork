@@ -42,3 +42,5 @@ x64/
 
 # Package dirs
 packages/
+AGENTS.md
+.opencode/opencode.json

@@ -310,6 +310,7 @@ struct MessagesContact {
 struct Call {
 	int key;
 	CString id;
+	CString account;
 	CString name;
 	CString number;
 	int type;
@@ -348,6 +349,7 @@ struct call_user_data
 	bool hidden;
 	int holdFrom;
 	int duration;
+	int accountId;
 	call_user_data(pjsua_call_id call_id): tonegen_data(NULL)
 		,recorder_id(PJSUA_INVALID_ID)
 		,hangup(false)
@@ -357,6 +359,7 @@ struct call_user_data
 		,hidden(false)
 		,holdFrom(-1)
 		,duration(-1)
+		,accountId(-1)
 		,srtp(MSIP_SRTP_DISABLED)
 		,rx_pkt_prev(0)
 		,rx_loss_prev(0)

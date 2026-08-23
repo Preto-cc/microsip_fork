@@ -29,6 +29,7 @@
 #include "Markup.h"
 
 enum {
+	MSIP_CALLS_COL_ACCOUNT,
 	MSIP_CALLS_COL_NAME,
 	MSIP_CALLS_COL_NUMBER,
 	MSIP_CALLS_COL_TIME,
@@ -80,11 +81,12 @@ BOOL Calls::OnInitDialog()
 	font->CreateFontIndirect(&lf);
 	list->SetFont(font);
 	((CEdit*)GetDlgItem(IDC_FILER_VALUE))->SetFont(font);
-	list->InsertColumn(MSIP_CALLS_COL_NAME, Translate(_T("Name")), LVCFMT_LEFT, accountSettings.callsWidth0 > 0 ? accountSettings.callsWidth0 : 160);
-	list->InsertColumn(MSIP_CALLS_COL_NUMBER, Translate(_T("Number")), LVCFMT_LEFT, accountSettings.callsWidth1 > 0 ? accountSettings.callsWidth1 : 100);
-	list->InsertColumn(MSIP_CALLS_COL_TIME, Translate(_T("Time")), LVCFMT_LEFT, accountSettings.callsWidth2 > 0 ? accountSettings.callsWidth2 : 135);
-	list->InsertColumn(MSIP_CALLS_COL_DURATION, Translate(_T("Duration")), LVCFMT_LEFT, accountSettings.callsWidth3 > 0 ? accountSettings.callsWidth3 : 70);
-	list->InsertColumn(MSIP_CALLS_COL_INFO, Translate(_T("Info")), LVCFMT_LEFT, accountSettings.callsWidth4 > 0 ? accountSettings.callsWidth4 : 120);
+	list->InsertColumn(MSIP_CALLS_COL_ACCOUNT, Translate(_T("Account")), LVCFMT_LEFT, accountSettings.callsWidth0 > 0 ? accountSettings.callsWidth0 : 80);
+	list->InsertColumn(MSIP_CALLS_COL_NAME, Translate(_T("Name")), LVCFMT_LEFT, accountSettings.callsWidth1 > 0 ? accountSettings.callsWidth1 : 160);
+	list->InsertColumn(MSIP_CALLS_COL_NUMBER, Translate(_T("Number")), LVCFMT_LEFT, accountSettings.callsWidth2 > 0 ? accountSettings.callsWidth2 : 100);
+	list->InsertColumn(MSIP_CALLS_COL_TIME, Translate(_T("Time")), LVCFMT_LEFT, accountSettings.callsWidth3 > 0 ? accountSettings.callsWidth3 : 135);
+	list->InsertColumn(MSIP_CALLS_COL_DURATION, Translate(_T("Duration")), LVCFMT_LEFT, accountSettings.callsWidth4 > 0 ? accountSettings.callsWidth4 : 70);
+	list->InsertColumn(MSIP_CALLS_COL_INFO, Translate(_T("Info")), LVCFMT_LEFT, accountSettings.callsWidth5 > 0 ? accountSettings.callsWidth5 : 120);
 
 	CallsLoad();
 
@@ -177,6 +179,9 @@ void Calls::OnEndtrack(NMHDR* pNMHDR, LRESULT* pResult)
 		break;
 	case 4:
 		accountSettings.callsWidth4 = width;
+		break;
+	case 5:
+		accountSettings.callsWidth5 = width;
 		break;
 	}
 	mainDlg->AccountSettingsPendingSave();
@@ -456,6 +461,7 @@ void Calls::OnMenuExport()
 				xml.AddAttrib(_T("type"), pCall->type == MSIP_CALL_OUT ? _T("out") : (pCall->type == MSIP_CALL_IN ? _T("in") :
 					(pCall->type == MSIP_CALL_MISS ? _T("miss") : _T("else"))
 					));
+				xml.AddAttrib(_T("account"), pCall->account);
 				xml.AddAttrib(_T("name"), pCall->name);
 				xml.AddAttrib(_T("number"), pCall->number);
 				CString str;
@@ -483,6 +489,7 @@ void Calls::OnMenuExport()
 			if (CSVFile.Open(filename, CCSVFile::modeCreate | CCSVFile::modeWrite | CFile::typeText | CFile::shareExclusive)) {
 				CStringArray arr;
 				arr.Add(_T("Type"));
+				arr.Add(_T("Account"));
 				arr.Add(_T("Name"));
 				arr.Add(_T("Number"));
 				arr.Add(_T("Time"));
@@ -497,6 +504,7 @@ void Calls::OnMenuExport()
 					arr.Add(pCall->type == MSIP_CALL_OUT ? _T("out") : (pCall->type == MSIP_CALL_IN ? _T("in") :
 						(pCall->type == MSIP_CALL_MISS ? _T("miss") : _T("else"))
 						));
+					arr.Add(pCall->account);
 					arr.Add(pCall->name);
 					arr.Add(pCall->number);
 					CString str;
@@ -530,7 +538,7 @@ void Calls::DeleteAll()
 	WritePrivateProfileSection(_T("Calls"), NULL, accountSettings.iniFile);
 }
 
-void Calls::Add(pj_str_t id, CString number, CString name, int type, call_user_data *user_data)
+void Calls::Add(pj_str_t id, CString number, CString name, int type, call_user_data *user_data, CString account)
 {
 	SIPURI sipuri;
 	MSIP::ParseSIPURI(number, &sipuri);
@@ -566,6 +574,7 @@ void Calls::Add(pj_str_t id, CString number, CString name, int type, call_user_d
 		ReloadTime();
 			Call* pCall = new Call();
 			pCall->id = callId;
+			pCall->account = account;
 			pCall->number = numberLocal;
 			pCall->name = name;
 			pCall->type = type;
@@ -579,6 +588,11 @@ void Calls::Add(pj_str_t id, CString number, CString name, int type, call_user_d
 	else {
 		bool changed = false;
 		Call* pCall = (Call*)list->GetItemData(i);
+		if (pCall->account != account) {
+			pCall->account = account;
+			list->SetItemText(i, MSIP_CALLS_COL_ACCOUNT, pCall->account);
+			changed = true;
+		}
 		if (pCall->number != numberLocal) {
 			pCall->number = numberLocal;
 			list->SetItemText(i, MSIP_CALLS_COL_NUMBER, pCall->number);
@@ -661,6 +675,7 @@ void Calls::Insert(Call* pCall, int pos)
 	}
 	CListCtrl* list = (CListCtrl*)GetDlgItem(IDC_CALLS);
 	int i = list->InsertItem(LVIF_TEXT | LVIF_PARAM | LVIF_IMAGE, pos, pCall->name, 0, 0, pCall->type, (LPARAM)pCall);
+	list->SetItemText(i, MSIP_CALLS_COL_ACCOUNT, pCall->account);
 	list->SetItemText(i, MSIP_CALLS_COL_NUMBER, pCall->number);
 	list->SetItemText(i, MSIP_CALLS_COL_TIME, FormatTime(pCall->time));
 	list->SetItemText(i, MSIP_CALLS_COL_DURATION, MSIP::GetDuration(pCall->duration));
@@ -781,7 +796,7 @@ void Calls::CallsLoad()
 CString Calls::CallEncode(Call* pCall)
 {
 	CString data;
-	data.Format(_T("%s;%s;%d;%d;%d;%s"), pCall->number, pCall->name, pCall->type, pCall->time, pCall->duration, pCall->info);
+	data.Format(_T("%s;%s;%s;%d;%d;%d;%s"), pCall->number, pCall->name, pCall->account, pCall->type, pCall->time, pCall->duration, pCall->info);
 	return data;
 }
 
@@ -789,6 +804,7 @@ void Calls::CallDecode(CString str, Call* pCall)
 {
 	pCall->number = str;
 	pCall->name = pCall->number;
+	pCall->account = _T("");
 	pCall->type = 0;
 	pCall->time = 0;
 	pCall->duration = 0;
@@ -811,30 +827,36 @@ void Calls::CallDecode(CString str, Call* pCall)
 			end = str.Find(';', begin);
 			if (end != -1)
 			{
-				pCall->type = atoi(CStringA(str.Mid(begin, end - begin)));
-				if (pCall->type > 3 || pCall->type < 0) {
-					pCall->type = 0;
-				}
+				pCall->account = str.Mid(begin, end - begin);
 				begin = end + 1;
 				end = str.Find(';', begin);
 				if (end != -1)
 				{
-					pCall->time = atoi(CStringA(str.Mid(begin, end - begin)));
+					pCall->type = atoi(CStringA(str.Mid(begin, end - begin)));
+					if (pCall->type > 3 || pCall->type < 0) {
+						pCall->type = 0;
+					}
 					begin = end + 1;
 					end = str.Find(';', begin);
 					if (end != -1)
 					{
-						pCall->duration = atoi(CStringA(str.Mid(begin, end - begin)));
+						pCall->time = atoi(CStringA(str.Mid(begin, end - begin)));
 						begin = end + 1;
 						end = str.Find(';', begin);
 						if (end != -1)
 						{
-							pCall->info = str.Mid(begin, end - begin);
+							pCall->duration = atoi(CStringA(str.Mid(begin, end - begin)));
 							begin = end + 1;
 							end = str.Find(';', begin);
-						}
-						else {
-							pCall->info = str.Mid(begin);
+							if (end != -1)
+							{
+								pCall->info = str.Mid(begin, end - begin);
+								begin = end + 1;
+								end = str.Find(';', begin);
+							}
+							else {
+								pCall->info = str.Mid(begin);
+							}
 						}
 					}
 				}

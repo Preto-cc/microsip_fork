@@ -39,7 +39,7 @@ public:
 	CListCtrl_SortItemsEx m_SortItemsExListCtrl;
 
 	int Get(CString id);
-	void Add(pj_str_t id, CString number, CString name, int type, call_user_data *user_data);
+	void Add(pj_str_t id, CString number, CString name, int type, call_user_data *user_data, CString account = _T(""));
 	void SetName(pj_str_t id, CString name);
 	void SetDuration(pj_str_t id, int sec, int total);
 	void SetInfo(pj_str_t id, CString str);

@@ -519,18 +519,26 @@ LRESULT CmainDlg::onCallState(WPARAM wParam, LPARAM lParam)
 	if (messagesContact) {
 		CString name = messagesContact->name;
 		CString number = messagesContact->number + messagesContact->numberParameters + messagesContact->commands;
+		
+		// Get account label for call log
+		Account account;
+		CString accountLabel;
+		if (call_info->acc_id > 0 && accountSettings.AccountLoad(call_info->acc_id, &account)) {
+			accountLabel = account.label;
+		}
+		
 		if (call_info->state == PJSIP_INV_STATE_DISCONNECTED) {
 			messagesContact->mediaStatus = PJSUA_CALL_MEDIA_ERROR;
 			if (call_info->role == PJSIP_ROLE_UAS && call_info->last_status == 486) {
-				mainDlg->pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_MISS, user_data);
+				mainDlg->pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_MISS, user_data, accountLabel);
 			}
 		}
 		else {
 			if (call_info->role == PJSIP_ROLE_UAS) {
-				pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_IN, user_data);
+				pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_IN, user_data, accountLabel);
 			}
 			else {
-				pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_OUT, user_data);
+				pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_OUT, user_data, accountLabel);
 			}
 		}
 	}
@@ -770,6 +778,14 @@ static void on_incoming_call(pjsua_acc_id acc, pjsua_call_id call_id,
 	}
 
 	user_data->CS.Lock();
+
+	// Store the account index for call logging
+	if (accountSettings.accountId > 0 && acc == account) {
+		user_data->accountId = accountSettings.accountId;
+	}
+	else if (acc == account_local) {
+		user_data->accountId = 0;
+	}
 
 	if (accountSettings.forceCodec) {
 		pjsua_call* call;

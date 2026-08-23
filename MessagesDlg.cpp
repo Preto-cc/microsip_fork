@@ -389,7 +389,12 @@ MessagesContact* MessagesDlg::AddTab(CString number, BOOL activate, pjsua_call_i
 		if (ifExists) {
 			if (call_info && call_info->state == PJSIP_INV_STATE_DISCONNECTED) {
 				if (call_info->role == PJSIP_ROLE_UAS && call_info->last_status == 486) {
-					mainDlg->pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_MISS, user_data);
+					Account account;
+					CString accountLabel;
+					if (call_info->acc_id > 0 && accountSettings.AccountLoad(call_info->acc_id, &account)) {
+						accountLabel = account.label;
+					}
+					mainDlg->pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_MISS, user_data, accountLabel);
 				}
 			}
 			return NULL;
@@ -634,6 +639,11 @@ pjsua_call_id MessagesDlg::CallMake(CString number, bool hasVideo, pj_status_t* 
 		}
 		return PJSUA_INVALID_ID;
 	}
+
+	// Store the accountId in user_data for call logging
+	if (user_data) {
+		user_data->accountId = accountId;
+	}
 	if (accountSettings.singleMode) {
 		if (!user_data || !user_data->inConference) {
 			call_hangup_all_noincoming();
@@ -735,7 +745,12 @@ pjsua_call_id MessagesDlg::CallMake(CString number, bool hasVideo, pj_status_t* 
 					&call_info, user_data, true, false
 				);
 				if (messagesContact) {
-					mainDlg->pageCalls->Add(call_info.call_id, messagesContact->numberOriginal, messagesContact->name, MSIP_CALL_OUT, user_data);
+					Account account;
+					CString accountLabel;
+					if (call_info.acc_id > 0 && accountSettings.AccountLoad(call_info.acc_id, &account)) {
+						accountLabel = account.label;
+					}
+					mainDlg->pageCalls->Add(call_info.call_id, messagesContact->numberOriginal, messagesContact->name, MSIP_CALL_OUT, user_data, accountLabel);
 				}
 			}
 		}
@@ -912,7 +927,12 @@ void MessagesDlg::OnEndCall(pjsua_call_info *call_info, call_user_data *user_dat
 			user_data->CS.Unlock();
 		}
 		if (!ignore) {
-            mainDlg->pageCalls->Add(call_info->call_id, number, name, elsewhere ? MSIP_CALL_ELSE : MSIP_CALL_MISS, user_data);
+			Account account;
+			CString accountLabel;
+			if (call_info->acc_id > 0 && accountSettings.AccountLoad(call_info->acc_id, &account)) {
+				accountLabel = account.label;
+			}
+            mainDlg->pageCalls->Add(call_info->call_id, number, name, elsewhere ? MSIP_CALL_ELSE : MSIP_CALL_MISS, user_data, accountLabel);
 			if (declined) {
 				info = _T("Declined");
 			}
