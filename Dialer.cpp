@@ -1301,10 +1301,10 @@ void Dialer::Action(DialerActions action)
 						selectableAccounts.Add(localAcc);
 					}
 				}
-				dlg.SetAccounts(selectableAccounts);
+				dlg.SetAccounts(selectableAccounts, hasLocalAccount);
 				if (dlg.DoModal() == IDOK) {
 					int selectedAccountId = dlg.GetSelectedAccountId();
-					if (selectedAccountId > 0) {
+					if (selectedAccountId >= 0) {
 						// Save current account
 						int savedAccountId = accountSettings.accountId;
 						Account savedAccount = accountSettings.account;

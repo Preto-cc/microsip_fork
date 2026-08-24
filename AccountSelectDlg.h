@@ -13,7 +13,7 @@ public:
 	enum { IDD = IDD_ACCOUNT_SELECT };
 
 	int GetSelectedAccountId() const { return m_selectedAccountId; }
-	void SetAccounts(const CArray<Account, Account&>& accounts) { m_accounts.Copy(accounts); }
+	void SetAccounts(const CArray<Account, Account&>& accounts, bool includeLocal = false) { m_accounts.Copy(accounts); m_includeLocal = includeLocal; }
 
 protected:
 	virtual void DoDataExchange(CDataExchange* pDX);
@@ -30,4 +30,5 @@ private:
 	CComboBox m_comboAccounts;
 	CArray<Account, Account&> m_accounts;
 	int m_selectedAccountId;
+	bool m_includeLocal;
 };

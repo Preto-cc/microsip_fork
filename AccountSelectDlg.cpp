@@ -9,6 +9,7 @@
 CAccountSelectDlg::CAccountSelectDlg(CWnd* pParent /*=NULL*/)
 	: CBaseDialog(CAccountSelectDlg::IDD, pParent)
 	, m_selectedAccountId(-1)
+	, m_includeLocal(false)
 {
 }
 
@@ -51,7 +52,8 @@ BOOL CAccountSelectDlg::OnInitDialog()
 			display += _T(" (") + acc.domain + _T(")");
 		}
 		int idx = m_comboAccounts.AddString(display);
-		m_comboAccounts.SetItemData(idx, i + 1);
+		bool isLocal = m_includeLocal && i == m_accounts.GetSize() - 1;
+		m_comboAccounts.SetItemData(idx, isLocal ? 0 : i + 1);
 	}
 
 	if (m_comboAccounts.GetCount() > 0) {
