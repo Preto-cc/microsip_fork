@@ -22,6 +22,7 @@
 #include <pjsua-lib/pjsua.h>
 #include <pjsua-lib/pjsua_internal.h>
 #include "mainDlg.h"
+#include "AccountSelectDlg.h"
 #include "langpack.h"
 #include "CSVFile.h"
 #include "Markup.h"
@@ -378,7 +379,55 @@ void Contacts::MessageDlgOpen(BOOL isCall, BOOL hasVideo, BYTE index)
 			number = pContact->mobile;
 		}
 		if (isCall) {
-			mainDlg->MakeCall(number, hasVideo, false, false, pContact->name);
+			// Check if we have multiple accounts to choose from
+			CArray<Account, Account&> accounts;
+			int accountCount = accountSettings.GetConfiguredAccounts(accounts);
+			bool hasLocalAccount = MACRO_ENABLE_LOCAL_ACCOUNT;
+			if (hasLocalAccount) {
+				Account localAcc;
+				if (accountSettings.AccountLoad(0, &localAcc)) {
+					accountCount++;
+				}
+			}
+			if (accountCount > 1) {
+				// Show account selection dialog
+				CAccountSelectDlg dlg(this);
+				CArray<Account, Account&> selectableAccounts;
+				selectableAccounts.Copy(accounts);
+				if (hasLocalAccount) {
+					Account localAcc;
+					if (accountSettings.AccountLoad(0, &localAcc)) {
+						selectableAccounts.Add(localAcc);
+					}
+				}
+				dlg.SetAccounts(selectableAccounts, hasLocalAccount);
+				if (dlg.DoModal() == IDOK) {
+					int selectedAccountId = dlg.GetSelectedAccountId();
+					if (selectedAccountId >= 0) {
+						// Save current account
+						int savedAccountId = accountSettings.accountId;
+						Account savedAccount = accountSettings.account;
+
+						// Switch to selected account
+						accountSettings.accountId = selectedAccountId;
+						accountSettings.AccountLoad(selectedAccountId, &accountSettings.account);
+						mainDlg->PJAccountDelete(true);
+						mainDlg->PJAccountAdd();
+
+						// Make the call
+						mainDlg->MakeCall(number, hasVideo, false, false, pContact->name);
+
+						// Restore original account
+						accountSettings.accountId = savedAccountId;
+						accountSettings.account = savedAccount;
+						mainDlg->PJAccountDelete(true);
+						mainDlg->PJAccountAdd();
+					}
+				}
+			}
+			else {
+				mainDlg->MakeCall(number, hasVideo, false, false, pContact->name);
+			}
 		}
 		else {
 			mainDlg->MessagesOpen(number, false, false, pContact->name);
