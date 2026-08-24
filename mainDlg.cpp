@@ -4547,10 +4547,9 @@ LRESULT CmainDlg::onPlayerStop(WPARAM wParam, LPARAM lParam)
 	return 0;
 }
 
-static PJ_DEF(pj_status_t) on_pjsua_wav_file_end_callback(pjmedia_port * media_port, void* args)
+static PJ_DEF(void) on_pjsua_wav_file_end_callback(pjmedia_port * media_port, void* args)
 {
 	mainDlg->PostMessage(UM_ON_PLAYER_STOP, 0, 0);
-	return -1;//Here it is important to return value other than PJ_SUCCESS
 }
 
 void CmainDlg::PlayerPlay(CString filename, bool noLoop, bool inCall, bool isAA)
@@ -4570,9 +4569,8 @@ void CmainDlg::PlayerPlay(CString filename, bool noLoop, bool inCall, bool isAA)
 				}
 				player_eof_data->player_id = player_id;
 				if (noLoop) {
-					if (pjmedia_wav_player_set_eof_cb(player_media_port, player_eof_data, &on_pjsua_wav_file_end_callback) == PJ_SUCCESS) {
-						stopCallback = true;
-					}
+					pjmedia_wav_player_set_eof_cb2(player_media_port, player_eof_data, &on_pjsua_wav_file_end_callback);
+					stopCallback = true;
 				}
 				if (
 					(!tone_gen && pjsua_conf_get_active_ports() <= 2)
