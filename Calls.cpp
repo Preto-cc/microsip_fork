@@ -24,6 +24,7 @@
 #include <pjsua-lib/pjsua.h>
 #include <pjsua-lib/pjsua_internal.h>
 #include "mainDlg.h"
+#include "AccountSelectDlg.h"
 #include "langpack.h"
 #include "CSVFile.h"
 #include "Markup.h"
@@ -367,7 +368,55 @@ void Calls::MessageDlgOpen(BOOL isCall, BOOL hasVideo)
 		int i = list->GetNextSelectedItem(pos);
 		Call* pCall = (Call*)list->GetItemData(i);
 		if (isCall) {
-			mainDlg->MakeCall(pCall->number, hasVideo, false, pCall->type != MSIP_CALL_OUT, pCall->name);
+			// Check if we have multiple accounts to choose from
+			CArray<Account, Account&> accounts;
+			int accountCount = accountSettings.GetConfiguredAccounts(accounts);
+			bool hasLocalAccount = MACRO_ENABLE_LOCAL_ACCOUNT;
+			if (hasLocalAccount) {
+				Account localAcc;
+				if (accountSettings.AccountLoad(0, &localAcc)) {
+					accountCount++;
+				}
+			}
+			if (accountCount > 1) {
+				// Show account selection dialog
+				CAccountSelectDlg dlg(this);
+				CArray<Account, Account&> selectableAccounts;
+				selectableAccounts.Copy(accounts);
+				if (hasLocalAccount) {
+					Account localAcc;
+					if (accountSettings.AccountLoad(0, &localAcc)) {
+						selectableAccounts.Add(localAcc);
+					}
+				}
+				dlg.SetAccounts(selectableAccounts);
+				if (dlg.DoModal() == IDOK) {
+					int selectedAccountId = dlg.GetSelectedAccountId();
+					if (selectedAccountId > 0) {
+						// Save current account
+						int savedAccountId = accountSettings.accountId;
+						Account savedAccount = accountSettings.account;
+
+						// Switch to selected account
+						accountSettings.accountId = selectedAccountId;
+						accountSettings.AccountLoad(selectedAccountId, &accountSettings.account);
+						mainDlg->PJAccountDelete(true);
+						mainDlg->PJAccountAdd();
+
+						// Make the call
+						mainDlg->MakeCall(pCall->number, hasVideo, false, pCall->type != MSIP_CALL_OUT, pCall->name);
+
+						// Restore original account
+						accountSettings.accountId = savedAccountId;
+						accountSettings.account = savedAccount;
+						mainDlg->PJAccountDelete(true);
+						mainDlg->PJAccountAdd();
+					}
+				}
+			}
+			else {
+				mainDlg->MakeCall(pCall->number, hasVideo, false, pCall->type != MSIP_CALL_OUT, pCall->name);
+			}
 		}
 		else {
 			mainDlg->MessagesOpen(pCall->number, false, pCall->type != MSIP_CALL_OUT, pCall->name);
