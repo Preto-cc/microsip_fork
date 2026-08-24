@@ -398,6 +398,7 @@ void ParseCallSIPURI(CString &number, call_user_data* user_data, SIPURI* out);
 void ParseCallSIPURI(pjsua_call_info* call_info, call_user_data* user_data, SIPURI* out);
 CString GetPAI(pjsip_rx_data* rdata);
 bool SelectSIPAccount(CString number, pjsua_acc_id& acc_id, pj_str_t* pj_uri = NULL);
+CString msip_get_account_label(call_user_data* user_data, pjsua_acc_id acc_id);
 CString get_account_username();
 CString get_account_password();
 CString get_account_domain();

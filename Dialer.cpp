@@ -1316,7 +1316,7 @@ void Dialer::Action(DialerActions action)
 						mainDlg->PJAccountAdd();
 						
 						// Make the call
-						res = mainDlg->MakeCall(number, action == ACTION_VIDEO_CALL);
+						res = mainDlg->MakeCall(number, action == ACTION_VIDEO_CALL, false, false, _T(""), selectedAccountId);
 						
 						// Restore original account
 						accountSettings.accountId = savedAccountId;

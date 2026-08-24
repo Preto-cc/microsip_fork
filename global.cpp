@@ -328,6 +328,33 @@ bool SelectSIPAccount(CString number, pjsua_acc_id& acc_id, pj_str_t* pj_uri)
 	return true;
 }
 
+CString msip_get_account_label(call_user_data* user_data, pjsua_acc_id acc_id)
+{
+	int accountId = -1;
+	if (user_data) {
+		user_data->CS.Lock();
+		accountId = user_data->accountId;
+		user_data->CS.Unlock();
+	}
+	CString label;
+	Account acc;
+	if (accountId >= 0 && accountSettings.AccountLoad(accountId, &acc)) {
+		label = acc.label;
+	}
+	else if (acc_id != PJSUA_INVALID_ID && is_pjsua_running()) {
+		if (acc_id == account) {
+			label = accountSettings.account.label;
+		}
+		else if (acc_id == account_local) {
+			label = accountSettings.accountLocal.label;
+		}
+		else if (acc_id > 0 && accountSettings.AccountLoad(acc_id, &acc)) {
+			label = acc.label;
+		}
+	}
+	return label;
+}
+
 void OpenHelp(CString code)
 {
 	CString url = _T(_GLOBAL_HELP_WEBSITE);

@@ -521,11 +521,7 @@ LRESULT CmainDlg::onCallState(WPARAM wParam, LPARAM lParam)
 		CString number = messagesContact->number + messagesContact->numberParameters + messagesContact->commands;
 		
 		// Get account label for call log
-		Account account;
-		CString accountLabel;
-		if (call_info->acc_id > 0 && accountSettings.AccountLoad(call_info->acc_id, &account)) {
-			accountLabel = account.label;
-		}
+		CString accountLabel = msip_get_account_label(user_data, call_info->acc_id);
 		
 		if (call_info->state == PJSIP_INV_STATE_DISCONNECTED) {
 			messagesContact->mediaStatus = PJSUA_CALL_MEDIA_ERROR;
@@ -4287,7 +4283,7 @@ bool CmainDlg::MakeCall(CString number, bool hasVideo, bool fromCommandLine, boo
 	if (MessagesOpen(number, true, noTransform, name)) {
 		MessagesContact* messagesContact = messagesDlg->GetMessageContact();
 		messagesContact->fromCommandLine = fromCommandLine;
-		messagesDlg->Call(hasVideo);
+		messagesDlg->Call(hasVideo, accountId);
 		return true;
 	}
 	return false;

@@ -404,7 +404,7 @@ void Calls::MessageDlgOpen(BOOL isCall, BOOL hasVideo)
 						mainDlg->PJAccountAdd();
 
 						// Make the call
-						mainDlg->MakeCall(pCall->number, hasVideo, false, pCall->type != MSIP_CALL_OUT, pCall->name);
+						mainDlg->MakeCall(pCall->number, hasVideo, false, pCall->type != MSIP_CALL_OUT, pCall->name, selectedAccountId);
 
 						// Restore original account
 						accountSettings.accountId = savedAccountId;
@@ -619,6 +619,9 @@ void Calls::Add(pj_str_t id, CString number, CString name, int type, call_user_d
 	CString callId = MSIP::PjToStr(&id);
 	int i = Get(callId);
 	CListCtrl* list = (CListCtrl*)GetDlgItem(IDC_CALLS);
+	if (name.IsEmpty()) {
+		name = numberLocal;
+	}
 	if (i == -1) {
 		ReloadTime();
 			Call* pCall = new Call();
@@ -723,8 +726,8 @@ void Calls::Insert(Call* pCall, int pos)
 		return;
 	}
 	CListCtrl* list = (CListCtrl*)GetDlgItem(IDC_CALLS);
-	int i = list->InsertItem(LVIF_TEXT | LVIF_PARAM | LVIF_IMAGE, pos, pCall->name, 0, 0, pCall->type, (LPARAM)pCall);
-	list->SetItemText(i, MSIP_CALLS_COL_ACCOUNT, pCall->account);
+	int i = list->InsertItem(LVIF_TEXT | LVIF_PARAM | LVIF_IMAGE, pos, pCall->account, 0, 0, pCall->type, (LPARAM)pCall);
+	list->SetItemText(i, MSIP_CALLS_COL_NAME, pCall->name);
 	list->SetItemText(i, MSIP_CALLS_COL_NUMBER, pCall->number);
 	list->SetItemText(i, MSIP_CALLS_COL_TIME, FormatTime(pCall->time));
 	list->SetItemText(i, MSIP_CALLS_COL_DURATION, MSIP::GetDuration(pCall->duration));

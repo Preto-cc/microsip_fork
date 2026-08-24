@@ -415,7 +415,7 @@ void Contacts::MessageDlgOpen(BOOL isCall, BOOL hasVideo, BYTE index)
 						mainDlg->PJAccountAdd();
 
 						// Make the call
-						mainDlg->MakeCall(number, hasVideo, false, false, pContact->name);
+						mainDlg->MakeCall(number, hasVideo, false, false, pContact->name, selectedAccountId);
 
 						// Restore original account
 						accountSettings.accountId = savedAccountId;

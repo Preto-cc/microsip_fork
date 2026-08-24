@@ -389,11 +389,7 @@ MessagesContact* MessagesDlg::AddTab(CString number, BOOL activate, pjsua_call_i
 		if (ifExists) {
 			if (call_info && call_info->state == PJSIP_INV_STATE_DISCONNECTED) {
 				if (call_info->role == PJSIP_ROLE_UAS && call_info->last_status == 486) {
-					Account account;
-					CString accountLabel;
-					if (call_info->acc_id > 0 && accountSettings.AccountLoad(call_info->acc_id, &account)) {
-						accountLabel = account.label;
-					}
+					CString accountLabel = msip_get_account_label(user_data, call_info->acc_id);
 					mainDlg->pageCalls->Add(call_info->call_id, number, name, MSIP_CALL_MISS, user_data, accountLabel);
 				}
 			}
@@ -625,24 +621,17 @@ pjsua_call_id MessagesDlg::CallMake(CString number, bool hasVideo, pj_status_t* 
 	pjsua_acc_id acc_id;
 	pj_str_t pj_uri;
 	
-	// Use specific account if provided
-	if (accountId > 0 && accountId <= 10 && pjsua_acc_is_valid(accounts[accountId])) {
-		acc_id = accounts[accountId];
+	// The accountId is recorded for call logging only; routing relies on the
+	// currently active global account (temporarily switched by the caller).
+	if (user_data) {
+		user_data->accountId = accountId;
 	}
-	else if (accountId == 0 && pjsua_acc_is_valid(account_local)) {
-		acc_id = account_local;
-	}
-	else if (!SelectSIPAccount(number, acc_id, &pj_uri)) {
+	if (!SelectSIPAccount(number, acc_id, &pj_uri)) {
 		Account dummy;
 		if (pStatus) {
 			*pStatus = accountSettings.AccountLoad(1, &dummy) ? PJSIP_EAUTHACCDISABLED : PJSIP_EAUTHACCNOTFOUND;
 		}
 		return PJSUA_INVALID_ID;
-	}
-
-	// Store the accountId in user_data for call logging
-	if (user_data) {
-		user_data->accountId = accountId;
 	}
 	if (accountSettings.singleMode) {
 		if (!user_data || !user_data->inConference) {
@@ -745,11 +734,7 @@ pjsua_call_id MessagesDlg::CallMake(CString number, bool hasVideo, pj_status_t* 
 					&call_info, user_data, true, false
 				);
 				if (messagesContact) {
-					Account account;
-					CString accountLabel;
-					if (call_info.acc_id > 0 && accountSettings.AccountLoad(call_info.acc_id, &account)) {
-						accountLabel = account.label;
-					}
+					CString accountLabel = msip_get_account_label(user_data, call_info.acc_id);
 					mainDlg->pageCalls->Add(call_info.call_id, messagesContact->numberOriginal, messagesContact->name, MSIP_CALL_OUT, user_data, accountLabel);
 				}
 			}
@@ -927,11 +912,7 @@ void MessagesDlg::OnEndCall(pjsua_call_info *call_info, call_user_data *user_dat
 			user_data->CS.Unlock();
 		}
 		if (!ignore) {
-			Account account;
-			CString accountLabel;
-			if (call_info->acc_id > 0 && accountSettings.AccountLoad(call_info->acc_id, &account)) {
-				accountLabel = account.label;
-			}
+			CString accountLabel = msip_get_account_label(user_data, call_info->acc_id);
             mainDlg->pageCalls->Add(call_info->call_id, number, name, elsewhere ? MSIP_CALL_ELSE : MSIP_CALL_MISS, user_data, accountLabel);
 			if (declined) {
 				info = _T("Declined");
