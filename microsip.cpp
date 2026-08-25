@@ -104,11 +104,7 @@ CStringA wineVersion() {
 
 LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS *ExceptionInfo)
 {
-	bool sent = false;
 	CTime tm = CTime::GetCurrentTime();
-    CString blockFileName = accountSettings.pathLocal;
-    blockFileName.AppendFormat(_T("block_%d.%d.%d.%d.dat"), _GLOBAL_VERSION_COMMA);
-    bool blockDump = PathFileExists(blockFileName);
     CString filename;
     CFile file;
     CStringA data;
@@ -175,51 +171,6 @@ LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS *ExceptionInfo)
         file.Close();
     }
     //---
-    bool sendCrashReport = false;
-    bool txtSent = false;
-    if (!blockDump) {
-        CInternetSession session;
-        try {
-            CString readData;
-            CHttpConnection* m_pHttp = session.GetHttpConnection(_T("crash-report2.microsip.org"));
-            CHttpFile* pFile = m_pHttp->OpenRequest(CHttpConnection::HTTP_VERB_POST, _T("/crash-report?rev=2"));
-            CString strHeaders = _T("Content-Type: application/x-www-form-urlencoded");
-            CStringA strFormData;
-            strFormData.Format("name=%s&version=%d.%d.%d.%d",
-                urlencode(_GLOBAL_NAME),
-                _GLOBAL_VERSION_COMMA
-            );
-#ifdef _GLOBAL_VIDEO
-            strFormData.Append("&video=1");
-#endif
-            if (sendCrashReport) {
-                strFormData.AppendFormat("&dump=%s",
-                    urlencode(data)
-                );
-            }
-            if (pFile->SendRequest(strHeaders, (LPVOID)strFormData.GetBuffer(), strFormData.GetLength())) {
-                DWORD statusCode = 0;
-                pFile->QueryInfoStatusCode(statusCode);
-                if (statusCode == 200) {
-                    txtSent = true;
-                    pFile->ReadString(readData);
-                }
-                pFile->Close();
-            }
-            m_pHttp->Close();
-            session.Close();
-            if (readData == _T("stop")) {
-                CFile file;
-                if (file.Open(blockFileName, CFile::modeCreate)) {
-                    file.Close();
-                }
-                blockDump = true;
-            }
-        }
-        catch (CInternetException* e) {
-        }
-    }
-    //---
     filename.Format(_T("%scrash-dump_%d.%d.%d.%d.dmp"), accountSettings.pathLocal, _GLOBAL_VERSION_COMMA);
     if (file.Open(filename, CFile::modeCreate | CFile::modeReadWrite)) {
         MINIDUMP_EXCEPTION_INFORMATION MinidumpExceptionInfo;
@@ -236,65 +187,20 @@ LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS *ExceptionInfo)
             NULL
         )) {
             //---
-            if (sendCrashReport && txtSent && !blockDump) {
-                CInternetSession session;
-                try {
-                    CHttpConnection* m_pHttp = session.GetHttpConnection(_T("crash-report2.microsip.org"));
-                    CHttpFile* pFile = m_pHttp->OpenRequest(CHttpConnection::HTTP_VERB_POST, _T("/crash-report"));
-                    CString strHeaders = _T("Content-Type: application/octet-stream");
-                    strHeaders.AppendFormat(_T("\r\nX-Name: %s\r\nX-Version: %d.%d.%d.%d"),
-                        CString(urlencode(_GLOBAL_NAME_VISIBLE)),
-                        _GLOBAL_VERSION_COMMA
-                    );
-#ifdef _GLOBAL_VIDEO
-                    strHeaders.Append(_T("\r\nX-Video: 1"));
-#endif
-                    pFile->AddRequestHeaders(strHeaders);
-                    pFile->SendRequestEx(file.GetLength());
-                    UINT len = 1;
-                    char buf[1024];
-                    file.SeekToBegin();
-                    while (len) {
-                        len = file.Read(buf, sizeof(buf));
-                        if (len) {
-                            pFile->Write(buf, len);
-                        }
-                    }
-                    pFile->EndRequest();
-                    pFile->Close();
-                    m_pHttp->Close();
-                    session.Close();
-                    sent = true;
-                }
-                catch (CInternetException* e) {
-                }
-            }
-            //---
         }
         file.Close();
     }
-    //---
+    //--- Crash reporting to microsip.org is disabled in this fork.
 
     bool restart = is_pjsua_running() && tm.GetTime() - startTime.GetTime() > 10;
     CString message;
 
-    if (blockDump) {
-        CString caption = _T(_GLOBAL_NAME_VISIBLE);
-        message.Format(_T("%s %s"),
-            Translate(_T("A crash happened. It is strongly recommended that you update your version to continue using the software safely.")),
-            Translate(_T("Would you like to update it now?"))
-        );
-        if (::MessageBox(NULL, message, caption, MB_YESNO | MB_ICONERROR) == IDYES) {
-            MSIP::OpenURL(_T("https://www.microsip.org/downloads"));
-            return EXCEPTION_EXECUTE_HANDLER;
-        }
-    }
-    else {
+    {
         if (!restart) {
 #ifdef _GLOBAL_VIDEO
-            message.Format(_T("A crash happened. Check your video card driver or try to install the LITE version (without video). Tracking info: %s%s"), tm.Format(_T("%Y%m%d%H%M%S")), sent ? _T("Y") : _T("N"));
+            message.Format(_T("A crash happened. Check your video card driver or try to install the LITE version (without video). Tracking info: %s"), tm.Format(_T("%Y%m%d%H%M%S")));
 #else
-            message.Format(_T("A crash happened. Make sure your system is working properly and that you have enough free memory and hard disk space. Check your sound device driver, antivirus software. Try disabling additional softphone features. You can try uninstalling MicroSIP \"with configuration\" and reinstalling it. Tracking info: %s%s"), tm.Format(_T("%Y%m%d%H%M%S")), sent ? _T("Y") : _T("N"));
+            message.Format(_T("A crash happened. Make sure your system is working properly and that you have enough free memory and hard disk space. Check your sound device driver, antivirus software. Try disabling additional softphone features. You can try uninstalling MicroSIP \"with configuration\" and reinstalling it. Tracking info: %s"), tm.Format(_T("%Y%m%d%H%M%S")));
 #endif
             AfxMessageBox(message, MB_ICONERROR);
         }

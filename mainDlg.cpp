@@ -2939,34 +2939,7 @@ void CmainDlg::PJCreateRaw()
 		accountSettings.audioCodecs = _T(_GLOBAL_CODECS_ENABLED);
 	}
 
-	// check updates
-	if (accountSettings.updatesInterval != _T("never"))
-	{
-		CTime t = CTime::GetCurrentTime();
-		time_t time = t.GetTime();
-		int days;
-		if (accountSettings.updatesInterval == _T("daily"))
-		{
-			days = 1;
-		}
-		else if (accountSettings.updatesInterval == _T("monthly"))
-		{
-			days = 30;
-		}
-		else if (accountSettings.updatesInterval == _T("quarterly"))
-		{
-			days = 90;
-		}
-		else
-		{
-			days = 7;
-		}
-		if (accountSettings.updatesInterval == _T("always") || accountSettings.checkUpdatesTime + days * 86400 < time) {
-			CheckUpdates();
-			accountSettings.checkUpdatesTime = time;
-			accountSettings.SettingsSave();
-		}
-	}
+	// Update checking is disabled in this fork: versions are distributed manually.
 
 	// pj create
 	pj_status_t status;
@@ -5540,19 +5513,12 @@ void CmainDlg::OpenTransferDlg(CWnd * pParent, msip_action action, pjsua_call_id
 
 void CmainDlg::OnCheckUpdates()
 {
-	updateCheckerShow = true;
-	CheckUpdates();
+	// Update checking is disabled in this fork: versions are distributed manually.
 }
 
 void CmainDlg::CheckUpdates()
 {
-	CString url;
-	url = _T("http://update.microsip.org/softphone-update.txt");
-	url.AppendFormat(_T("?version=%s&client=%s"), _T(_GLOBAL_VERSION), CString(urlencode(MSIP::Utf8EncodeUni(CString(_T(_GLOBAL_NAME_VISIBLE))))));
-#ifndef _GLOBAL_VIDEO
-	url.Append(_T("&lite=1"));
-#endif
-	URLGetAsync(url, m_hWnd, UM_UPDATE_CHECKER_LOADED);
+	// Update checking is disabled in this fork: no network calls are made.
 }
 
 LRESULT CmainDlg::OnUpdateCheckerLoaded(WPARAM wParam, LPARAM lParam)

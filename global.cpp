@@ -896,15 +896,6 @@ static DWORD WINAPI URLGetAsyncThread(LPVOID lpParam)
 					(dwServiceType == AFX_INET_SERVICE_HTTPS ? INTERNET_FLAG_SECURE : 0) |
 					(!strUsername.IsEmpty() && !strPassword.IsEmpty() ? INTERNET_FLAG_KEEP_CONNECTION : 0)
 				);
-				if (dwServiceType == AFX_INET_SERVICE_HTTPS) {
-					pFile->SetOption(INTERNET_OPTION_SECURITY_FLAGS,
-						SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
-						SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
-						SECURITY_FLAG_IGNORE_UNKNOWN_CA |
-						SECURITY_FLAG_IGNORE_WRONG_USAGE |
-                        SECURITY_FLAG_IGNORE_REVOCATION
-					);
-				}
 				if (!strUsername.IsEmpty() && !strPassword.IsEmpty()) {
 					pFile->SetOption(INTERNET_OPTION_USERNAME, strUsername.GetBuffer(), strUsername.GetLength());
 					pFile->SetOption(INTERNET_OPTION_PASSWORD, strPassword.GetBuffer(), strPassword.GetLength());

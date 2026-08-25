@@ -502,7 +502,13 @@ void MSIP::RunCmd(CString cmdLine, CString addParams, bool noWait)
     //	cmdLine.Format(_T("\"%s\""), cmdLine);
     //}
     CommandLineToShell(cmdLine, command, params);
-    params.AppendFormat(_T(" %s"), addParams);
+    // addParams may contain remote-derived data (caller URI): strip embedded
+    // quotes and pass it as a single quoted argument so it cannot break out
+    // of the parameter list or inject additional commands.
+    if (!addParams.IsEmpty()) {
+        addParams.Replace(_T("\""), _T("'"));
+        params.AppendFormat(_T(" \"%s\""), addParams);
+    }
     params.TrimLeft();
 
     SHELLEXECUTEINFO ShExecInfo = { 0 };

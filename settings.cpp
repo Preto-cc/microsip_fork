@@ -18,13 +18,15 @@
 
 #include "stdafx.h"
 #include "settings.h"
-#include "Crypto.h"
 
 #include <algorithm>
 #include <vector>
 
 #include <Msi.h>
 #pragma comment(lib, "Msi.lib")
+
+#include <dpapi.h>
+#pragma comment(lib, "Crypt32.lib")
 
 AccountSettings accountSettings;
 int dpiY;
@@ -43,42 +45,48 @@ static LONGLONG FileSize(const wchar_t* name)
     return size.QuadPart;
 }
 
+// Credentials are protected with DPAPI (per-user, no embedded key).
+// Blobs are stored hex-encoded in the INI; wide-char payload inside.
 bool IniDecrypt(CString& str)
 {
-    if (!str.IsEmpty()) {
-        bool res = false;
-        CByteArray arPassword;
-        MSIP::String2Bin(str, &arPassword);
-        MFC::CCrypto crypto;
-        CString key = (LPCTSTR)_GLOBAL_KEY;
-        if (crypto.DeriveKey(key)) {
-            try {
-                if (crypto.Decrypt(arPassword, str)) {
-                    res = true;
-                }
-            }
-            catch (CArchiveException* e) {
-            }
-        }
-        return res;
-    }
-    else {
+    if (str.IsEmpty()) {
         return true;
     }
+    CByteArray arData;
+    MSIP::String2Bin(str, &arData);
+    DATA_BLOB inBlob;
+    DATA_BLOB outBlob;
+    inBlob.pbData = arData.GetData();
+    inBlob.cbData = (DWORD)arData.GetSize();
+    if (!CryptUnprotectData(&inBlob, NULL, NULL, NULL, NULL, CRYPTPROTECT_UI_FORBIDDEN, &outBlob)) {
+        // Legacy (old RC2 blobs) or foreign-machine data: treat as absent,
+        // never rewrite the value so the user can re-enter it.
+        return false;
+    }
+    int len = outBlob.cbData / sizeof(wchar_t);
+    str = CString((LPCWSTR)outBlob.pbData, len);
+    LocalFree(outBlob.pbData);
+    return true;
 }
+
 CString IniEncrypt(CString str)
 {
     CString res;
-    MFC::CCrypto crypto;
-    CByteArray arPassword;
-    CString key = (LPCTSTR)_GLOBAL_KEY;
-    if (!str.IsEmpty() && crypto.DeriveKey(key)
-        && crypto.Encrypt(str, arPassword)
-        ) {
-        res = MSIP::Bin2String(&arPassword);
-    }
-    else {
-        res = str;
+    if (!str.IsEmpty()) {
+        DATA_BLOB inBlob;
+        DATA_BLOB outBlob;
+        inBlob.pbData = (BYTE*)(LPCWSTR)str.GetString();
+        inBlob.cbData = (DWORD)(str.GetLength() * sizeof(wchar_t));
+        if (CryptProtectData(&inBlob, L"MicroSIP", NULL, NULL, NULL, CRYPTPROTECT_UI_FORBIDDEN, &outBlob)) {
+            CByteArray arData;
+            arData.SetSize(outBlob.cbData);
+            memcpy(arData.GetData(), outBlob.pbData, outBlob.cbData);
+            LocalFree(outBlob.pbData);
+            res = MSIP::Bin2String(&arData);
+        }
+        else {
+            res = str;
+        }
     }
     return res;
 }
@@ -897,8 +905,10 @@ bool AccountSettings::AccountLoad(int id, Account* account)
     ptr = account->password.GetBuffer(1040);
     GetPrivateProfileString(section, _T("password"), NULL, ptr, 1041, iniFile);
     account->password.ReleaseBuffer();
-    if (!account->password.IsEmpty() && !IniDecrypt(account->password)) {
-        WritePrivateProfileString(section, _T("password"), IniEncrypt(account->password), iniFile);
+    // Decrypt in place. On failure (legacy blob or foreign machine) the value
+    // is left untouched so it can be re-entered; never rewrite garbage back.
+    if (!account->password.IsEmpty()) {
+        IniDecrypt(account->password);
     }
 
     account->rememberPassword = account->username.GetLength() ? 1 : 0;
