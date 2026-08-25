@@ -551,6 +551,7 @@ LRESULT CmainDlg::onCallState(WPARAM wParam, LPARAM lParam)
 
 	if (call_info->state == PJSIP_INV_STATE_DISCONNECTED) {
 		messagesDlg->OnEndCall(call_info, user_data);
+		TryPendingAccountRestore();
 	}
 	else {
 		if (messagesContact && !str->IsEmpty()) {
@@ -1779,6 +1780,9 @@ CmainDlg::CmainDlg(CWnd * pParent /*=NULL*/)
 	m_tabPrev = -1;
 	newMessages = false;
 	missed = false;
+
+	m_restorePending = false;
+	m_restoreAccountId = -1;
 
 	usersDirectoryLoaded = false;
 	shortcutsURLLoaded = false;
@@ -3409,6 +3413,15 @@ void CmainDlg::PJDestroy(bool exit)
 			player_eof_data = NULL;
 		}
 
+		if (m_restorePending) {
+			// App is closing while a deferred restore is pending: fix up the
+			// persisted settings without touching pjsua (it is shutting down)
+			m_restorePending = false;
+			accountSettings.accountId = m_restoreAccountId;
+			accountSettings.account = m_restoreAccount;
+			accountSettings.SettingsSave();
+		}
+
 		if (accountSettings.accountId) {
 			PJAccountDelete(false, exit);
 		}
@@ -4309,6 +4322,32 @@ bool CmainDlg::MessagesOpen(CString number, bool forCall, bool noTransform, CStr
 		MSIP::ShowErrorMessage(pj_status);
 	}
 	return false;
+}
+
+void CmainDlg::SetPendingAccountRestore(int accountId, const Account& acc)
+{
+	// Keep the first original account; subsequent switches chain back to it
+	if (m_restorePending) {
+		return;
+	}
+	m_restorePending = true;
+	m_restoreAccountId = accountId;
+	m_restoreAccount = acc;
+}
+
+void CmainDlg::TryPendingAccountRestore()
+{
+	if (!m_restorePending) {
+		return;
+	}
+	if (messagesDlg && messagesDlg->GetCallsCount()) {
+		return;
+	}
+	m_restorePending = false;
+	accountSettings.accountId = m_restoreAccountId;
+	accountSettings.account = m_restoreAccount;
+	PJAccountDelete(true);
+	PJAccountAdd();
 }
 
 bool CmainDlg::AutoAnswer(pjsua_call_id call_id, bool force)

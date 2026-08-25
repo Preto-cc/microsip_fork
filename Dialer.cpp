@@ -1317,12 +1317,18 @@ void Dialer::Action(DialerActions action)
 						
 						// Make the call
 						res = mainDlg->MakeCall(number, action == ACTION_VIDEO_CALL, false, false, _T(""), selectedAccountId);
-						
-						// Restore original account
-						accountSettings.accountId = savedAccountId;
-						accountSettings.account = savedAccount;
-						mainDlg->PJAccountDelete(true);
-						mainDlg->PJAccountAdd();
+
+						if (res) {
+							// Restore the original account after the call ends
+							mainDlg->SetPendingAccountRestore(savedAccountId, savedAccount);
+						}
+						else {
+							// Call failed instantly: restore right away
+							accountSettings.accountId = savedAccountId;
+							accountSettings.account = savedAccount;
+							mainDlg->PJAccountDelete(true);
+							mainDlg->PJAccountAdd();
+						}
 					}
 				}
 			}

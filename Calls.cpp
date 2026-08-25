@@ -404,13 +404,19 @@ void Calls::MessageDlgOpen(BOOL isCall, BOOL hasVideo)
 						mainDlg->PJAccountAdd();
 
 						// Make the call
-						mainDlg->MakeCall(pCall->number, hasVideo, false, pCall->type != MSIP_CALL_OUT, pCall->name, selectedAccountId);
+						bool res = mainDlg->MakeCall(pCall->number, hasVideo, false, pCall->type != MSIP_CALL_OUT, pCall->name, selectedAccountId);
 
-						// Restore original account
-						accountSettings.accountId = savedAccountId;
-						accountSettings.account = savedAccount;
-						mainDlg->PJAccountDelete(true);
-						mainDlg->PJAccountAdd();
+						if (res) {
+							// Restore the original account after the call ends
+							mainDlg->SetPendingAccountRestore(savedAccountId, savedAccount);
+						}
+						else {
+							// Call failed instantly: restore right away
+							accountSettings.accountId = savedAccountId;
+							accountSettings.account = savedAccount;
+							mainDlg->PJAccountDelete(true);
+							mainDlg->PJAccountAdd();
+						}
 					}
 				}
 			}

@@ -415,13 +415,19 @@ void Contacts::MessageDlgOpen(BOOL isCall, BOOL hasVideo, BYTE index)
 						mainDlg->PJAccountAdd();
 
 						// Make the call
-						mainDlg->MakeCall(number, hasVideo, false, false, pContact->name, selectedAccountId);
+						bool res = mainDlg->MakeCall(number, hasVideo, false, false, pContact->name, selectedAccountId);
 
-						// Restore original account
-						accountSettings.accountId = savedAccountId;
-						accountSettings.account = savedAccount;
-						mainDlg->PJAccountDelete(true);
-						mainDlg->PJAccountAdd();
+						if (res) {
+							// Restore the original account after the call ends
+							mainDlg->SetPendingAccountRestore(savedAccountId, savedAccount);
+						}
+						else {
+							// Call failed instantly: restore right away
+							accountSettings.accountId = savedAccountId;
+							accountSettings.account = savedAccount;
+							mainDlg->PJAccountDelete(true);
+							mainDlg->PJAccountAdd();
+						}
 					}
 				}
 			}

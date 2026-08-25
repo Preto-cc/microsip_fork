@@ -134,6 +134,12 @@ public:
 	pjsua_call_id CurrentCallId();
 	CString GetNameForCall(SIPURI& sipuri, call_user_data* user_data, CString& numberOriginal);
 
+	void SetPendingAccountRestore(int accountId, const Account& acc);
+	void TryPendingAccountRestore();
+	bool m_restorePending;
+	int m_restoreAccountId;
+	Account m_restoreAccount;
+
 	void ShortcutAction(Shortcut *shortcut, bool block = false, bool second = false);
 	void ShortcutsRemoveAll();
 	bool isSubscribed;
