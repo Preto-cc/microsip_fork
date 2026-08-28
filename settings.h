@@ -38,7 +38,6 @@ struct AccountSettings {
 	bool forceCodec;
 	bool opusStereo;
 	CString recordingPath;
-	CString recordingFormat;
 	bool autoRecording;
 	bool recordingButton;
 	bool buttonAC;
@@ -101,8 +100,6 @@ struct AccountSettings {
 	CString lastCallNumber;
 	bool lastCallHasVideo;
 
-	CString updatesInterval;
-
 	int activeTab;
 	bool alwaysOnTop;
 	bool multiMonitor;
@@ -148,8 +145,6 @@ struct AccountSettings {
 	CString appDataRoamingRoot;
 	CString appDataLocal;
 	CString appDataLocalRoot;
-
-	int checkUpdatesTime;
 
 	bool minimized;
 

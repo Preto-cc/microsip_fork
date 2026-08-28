@@ -434,10 +434,6 @@ void AccountSettings::Init()
     GetPrivateProfileString(section, _T("recordingPath"), str, ptr, 256, iniFileRec);
     recordingPath.ReleaseBuffer();
 
-    ptr = recordingFormat.GetBuffer(255);
-    GetPrivateProfileString(section, _T("recordingFormat"), NULL, ptr, 256, iniFileRec);
-    recordingFormat.ReleaseBuffer();
-
     ptr = str.GetBuffer(255);
     GetPrivateProfileString(section, _T("autoRecording"), NULL, ptr, 256, iniFileRec);
     str.ReleaseBuffer();
@@ -589,14 +585,6 @@ void AccountSettings::Init()
     GetPrivateProfileString(section, _T("networkChanges"), _T("1"), ptr, 256, iniFile);
     str.ReleaseBuffer();
     networkChanges = _wtoi(str);
-
-    ptr = updatesInterval.GetBuffer(255);
-    GetPrivateProfileString(section, _T("updatesInterval"), NULL, ptr, 256, iniFile);
-    updatesInterval.ReleaseBuffer();
-    ptr = str.GetBuffer(255);
-    GetPrivateProfileString(section, _T("checkUpdatesTime"), NULL, ptr, 256, iniFile);
-    str.ReleaseBuffer();
-    checkUpdatesTime = _wtoi(str);
 
     // load ini settings
 
@@ -1123,7 +1111,6 @@ void AccountSettings::SettingsSave()
     WritePrivateProfileString(section, _T("STUN"), stun, iniFile);
     WritePrivateProfileString(section, _T("enableSTUN"), enableSTUN ? _T("1") : _T("0"), iniFile);
     WritePrivateProfileString(section, _T("recordingPath"), recordingPath, iniFile);
-    WritePrivateProfileString(section, _T("recordingFormat"), recordingFormat, iniFile);
     WritePrivateProfileString(section, _T("autoRecording"), autoRecording ? _T("1") : _T("0"), iniFile);
     WritePrivateProfileString(section, _T("recordingButton"), recordingButton ? _T("1") : _T("0"), iniFile);
     WritePrivateProfileString(section, _T("buttonAC"), buttonAC ? _T("1") : _T("0"), iniFile);
@@ -1158,10 +1145,6 @@ void AccountSettings::SettingsSave()
     WritePrivateProfileString(section, _T("callWaiting"), callWaiting ? _T("1") : _T("0"), iniFile);
     WritePrivateProfileString(section, _T("multiMonitor"), multiMonitor ? _T("1") : _T("0"), iniFile);
     WritePrivateProfileString(section, _T("networkChanges"), networkChanges ? _T("1") : _T("0"), iniFile);
-    WritePrivateProfileString(section, _T("updatesInterval"), updatesInterval, iniFile);
-    str.Format(_T("%d"), checkUpdatesTime);
-    WritePrivateProfileString(section, _T("checkUpdatesTime"), str, iniFile);
-
     // save ini settings
 
     str.Format(_T("%d"), noResize);

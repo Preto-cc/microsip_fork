@@ -87,12 +87,6 @@ BOOL SettingsDlg::OnInitDialog()
 	((CSliderCtrl*)GetDlgItem(IDC_SETTINGS_VOLUME_RING))->SetRange(0, 100);
 	((CSliderCtrl*)GetDlgItem(IDC_SETTINGS_VOLUME_RING))->SetPos(accountSettings.volumeRing);
 	GetDlgItem(IDC_SETTINGS_RECORDING)->SetWindowText(accountSettings.recordingPath);
-	if (accountSettings.recordingFormat == _T("wav")) {
-		CheckRadioButton(IDC_SETTINGS_RECORDING_MP3, IDC_SETTINGS_RECORDING_WAV, IDC_SETTINGS_RECORDING_WAV);
-	}
-	else {
-		CheckRadioButton(IDC_SETTINGS_RECORDING_MP3, IDC_SETTINGS_RECORDING_WAV, IDC_SETTINGS_RECORDING_MP3);
-	}
 	((CButton*)GetDlgItem(IDC_SETTINGS_RECORDING_CHECKBOX))->SetCheck(accountSettings.autoRecording);
 	((CButton*)GetDlgItem(IDC_SETTINGS_RECORDING_BUTTON))->SetCheck(accountSettings.recordingButton);
 	combobox = (CComboBox*)GetDlgItem(IDC_SETTINGS_MICROPHONE);
@@ -357,33 +351,6 @@ BOOL SettingsDlg::OnInitDialog()
 	((CButton*)GetDlgItem(IDC_SETTINGS_DISABLE_NAME_LOOKUP))->SetCheck(accountSettings.disableNameLookup);
 	((CButton*)GetDlgItem(IDC_SETTINGS_ENABLE_LOCAL))->SetCheck(accountSettings.enableLocalAccount);
 
-	combobox = (CComboBox*)GetDlgItem(IDC_SETTINGS_UPDATES_INTERVAL);
-	combobox->AddString(Translate(_T("Daily")));
-	combobox->AddString(Translate(_T("Weekly")));
-	combobox->AddString(Translate(_T("Monthly")));
-	combobox->AddString(Translate(_T("Quarterly")));
-	combobox->AddString(Translate(_T("Never")));
-	if (accountSettings.updatesInterval == _T("daily"))
-	{
-		i = 0;
-	}
-	else if (accountSettings.updatesInterval == _T("monthly"))
-	{
-		i = 2;
-	}
-	else if (accountSettings.updatesInterval == _T("quarterly"))
-	{
-		i = 3;
-	}
-	else if (accountSettings.updatesInterval == _T("never"))
-	{
-		i = 4;
-	}
-	else
-	{
-		i = 1;
-	}
-	combobox->SetCurSel(i);
 	CRegKey regKey;
 	CString rab;
 	LPTSTR ptr;
@@ -624,29 +591,9 @@ LRESULT SettingsDlg::OnUpdateSettings(WPARAM wParam, LPARAM lParam)
 	accountSettings.volumeRing = ((CSliderCtrl*)GetDlgItem(IDC_SETTINGS_VOLUME_RING))->GetPos();
 	GetDlgItem(IDC_SETTINGS_RECORDING)->GetWindowText(accountSettings.recordingPath);
 	accountSettings.recordingPath.Trim();
-	accountSettings.recordingFormat = IsDlgButtonChecked(IDC_SETTINGS_RECORDING_MP3) ? _T("mp3") : _T("wav");
 	accountSettings.autoRecording = ((CButton*)GetDlgItem(IDC_SETTINGS_RECORDING_CHECKBOX))->GetCheck();
 	accountSettings.recordingButton = ((CButton*)GetDlgItem(IDC_SETTINGS_RECORDING_BUTTON))->GetCheck();
 	accountSettings.enableLocalAccount = ((CButton*)GetDlgItem(IDC_SETTINGS_ENABLE_LOCAL))->GetCheck();
-
-	combobox = (CComboBox*)GetDlgItem(IDC_SETTINGS_UPDATES_INTERVAL);
-	i = combobox->GetCurSel();
-	switch (i) {
-	case 0:
-		accountSettings.updatesInterval = _T("daily");
-		break;
-	case 2:
-		accountSettings.updatesInterval = _T("monthly");
-		break;
-	case 3:
-		accountSettings.updatesInterval = _T("quarterly");
-		break;
-	case 4:
-		accountSettings.updatesInterval = _T("never");
-		break;
-	default:
-		accountSettings.updatesInterval = _T("");
-	}
 
 	msip_startup_set(((CButton*)GetDlgItem(IDC_SETTINGS_STARTUP))->GetCheck());
 

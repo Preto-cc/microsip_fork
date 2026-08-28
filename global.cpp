@@ -1586,14 +1586,9 @@ void msip_call_recording_start(call_user_data* user_data, pjsua_call_info* call_
 					for (int i = 0; i < sizeof(spec); i++) {
 						filename.Replace(spec[i], '_');
 					}
-					filename = recordingPath + filename;
-					//--
-					if (accountSettings.recordingFormat == _T("wav")) {
-						filename.Append(_T(".wav"));
-					}
-					else {
-						filename.Append(_T(".mp3"));
-					}
+				filename = recordingPath + filename;
+				//--
+				filename.Append(_T(".wav"));
 					char* buf = MSIP::WideCharToPjStr(filename);
 					if (pjsua_recorder_create(&pj_str(buf), 0, NULL, -1, 0, recorder_id) == PJ_SUCCESS) {
 						pjsua_conf_port_id rec_conf_port_id = pjsua_recorder_get_conf_port(*recorder_id);
